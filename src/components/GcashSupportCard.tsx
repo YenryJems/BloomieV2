@@ -11,7 +11,7 @@ import { useFlowerTheme } from '../context/ThemeContext';
 
 export const GcashSupportCard: React.FC = () => {
   const { theme } = useFlowerTheme();
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Exact account details from user's gcash.png

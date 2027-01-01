@@ -1,25 +1,9 @@
-import { GoogleGenAI } from '@google/genai';
 import { NoteItem, QuizQuestion, QuestionType } from '../types';
+import { studyGuidesApi } from './api';
 
 interface GenerationResult {
   notes: NoteItem[];
   questions: QuizQuestion[];
-}
-
-// Fisher-Yates shuffle helper for multiple-choice options
-function shuffleOptionsAndTarget(
-  options: string[],
-  correctAnswer: string
-): { shuffledOptions: string[]; correctAnswer: string } {
-  const opts = [...options];
-  for (let i = opts.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [opts[i], opts[j]] = [opts[j], opts[i]];
-  }
-  return {
-    shuffledOptions: opts,
-    correctAnswer
-  };
 }
 
 export async function generateStudyReviewer(
@@ -27,101 +11,25 @@ export async function generateStudyReviewer(
   questionTypes: QuestionType[],
   questionCount: number
 ): Promise<GenerationResult> {
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY || (typeof process !== 'undefined' ? process.env?.GEMINI_API_KEY : '');
   const count = Math.max(5, Math.min(questionCount || 25, 25));
 
-  if (apiKey) {
-    try {
-      const ai = new GoogleGenAI({ apiKey });
-      const prompt = `You are Bloomie, an expert minimalist study reviewer designer.
-Generate study notes and quiz questions based on the following topic or source material:
-"""
-${topicOrText.slice(0, 8000)}
-"""
-
-Requested Question Types: ${questionTypes.join(', ')}
-Target Question Count: ${count}
-
-IMPORTANT RULES:
-1. For multiple_choice questions, ensure you provide 4 distinct plausible options.
-2. CRITICAL: Distribute the correct answer naturally and randomly across indices 0, 1, 2, and 3 (representing option A, B, C, and D). Do NOT always place the correct answer as the first option!
-3. Provide rigorous, scientifically accurate questions with concise explanations.
-
-Return a valid JSON object strictly matching this schema:
-{
-  "notes": [
-    {
-      "id": "note-1",
-      "title": "Clear short concept title",
-      "category": "Concept" | "Definition" | "Formula" | "Key Takeaway" | "Summary",
-      "content": "Clear, concise, high-value study note explanation (2-4 sentences)",
-      "importance": "high" | "medium" | "low",
-      "tags": ["tag1", "tag2"],
-      "highlighted": true or false
+  try {
+    const res = await studyGuidesApi.generateReviewer({
+      topicOrText,
+      questionTypes,
+      questionCount: count,
+    });
+    if (res.notes && Array.isArray(res.questions)) {
+      return {
+        notes: res.notes,
+        questions: res.questions,
+      };
     }
-  ],
-  "questions": [
-    {
-      "id": "q-1",
-      "type": "multiple_choice" | "identification" | "enumeration" | "essay",
-      "question": "Question text here",
-      "options": ["Option A", "Option B", "Option C", "Option D"],
-      "correctAnswer": "Exact correct answer string or string[] for enumeration",
-      "explanation": "Clear educational explanation of why this is correct",
-      "sampleEssayAnswer": "Sample ideal response (if essay type)",
-      "points": 4
-    }
-  ]
-}
-
-Return raw JSON only, no markdown codeblocks if possible.`;
-
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-        }
-      });
-
-      if (response.text) {
-        let cleanText = response.text.trim();
-        if (cleanText.startsWith('```json')) {
-          cleanText = cleanText.replace(/^```json\s*/, '').replace(/\s*```$/, '');
-        } else if (cleanText.startsWith('```')) {
-          cleanText = cleanText.replace(/^```\s*/, '').replace(/\s*```$/, '');
-        }
-        const parsed = JSON.parse(cleanText);
-        if (parsed.notes && Array.isArray(parsed.questions)) {
-          // Double ensure multiple-choice options are randomized
-          const sanitizedQuestions = parsed.questions.map((q: any, idx: number) => {
-            if (q.type === 'multiple_choice' && Array.isArray(q.options) && q.options.length >= 2) {
-              const { shuffledOptions, correctAnswer } = shuffleOptionsAndTarget(q.options, q.correctAnswer);
-              return {
-                ...q,
-                id: q.id || `q-${idx + 1}`,
-                options: shuffledOptions,
-                correctAnswer
-              };
-            }
-            return {
-              ...q,
-              id: q.id || `q-${idx + 1}`
-            };
-          });
-
-          return {
-            notes: parsed.notes,
-            questions: sanitizedQuestions
-          };
-        }
-      }
-    } catch (err) {
-      console.warn('Gemini generation fallback used:', err);
-    }
+  } catch (err) {
+    console.warn('Backend Gemini reviewer generation fallback used:', err);
   }
 
-  // Fallback generator for instantaneous reliable generation
+  // Fallback generator for offline/unauthenticated reliability
   return fallbackGenerator(topicOrText, questionTypes, count);
 }
 
