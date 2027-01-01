@@ -1,3 +1,5 @@
+import nodemailer from 'nodemailer';
+
 export interface SendOtpEmailParams {
   to: string;
   code: string;
@@ -6,7 +8,7 @@ export interface SendOtpEmailParams {
 }
 
 export interface SendOtpEmailResult {
-  deliveryMode: 'resend' | 'preview';
+  deliveryMode: 'gmail' | 'resend' | 'preview';
   devPreviewCode?: string;
 }
 
@@ -37,7 +39,32 @@ export async function sendOtpEmail(params: SendOtpEmailParams): Promise<SendOtpE
     </div>
   `;
 
-  const resendApiKey = process.env.RESEND_API_KEY;
+  // 1. Gmail SMTP (free, works for ANY recipient email with no custom domain required)
+  const gmailUser = process.env.GMAIL_USER?.trim();
+  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
+  if (gmailUser && gmailAppPassword) {
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: gmailUser,
+        pass: gmailAppPassword,
+      },
+    });
+
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || `Bloomie <${gmailUser}>`,
+      to,
+      subject,
+      text: `${greeting}\n\n${actionLine}\n\n${code}\n\nThis code expires in 10 minutes.`,
+      html,
+    });
+
+    console.log(`[Mailer] Sent ${purpose} OTP email to ${to} via Gmail SMTP.`);
+    return { deliveryMode: 'gmail' };
+  }
+
+  // 2. Resend HTTP API (optional, if a custom domain is verified on Resend)
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
   if (resendApiKey) {
     const from = process.env.EMAIL_FROM || 'Bloomie <onboarding@resend.dev>';
     const res = await fetch('https://api.resend.com/emails', {
@@ -64,7 +91,7 @@ export async function sendOtpEmail(params: SendOtpEmailParams): Promise<SendOtpE
     return { deliveryMode: 'resend' };
   }
 
-  // Local / preview fallback when RESEND_API_KEY is not configured
+  // 3. Local / preview fallback when no email provider is configured yet
   console.log(`[Mailer][Preview] ${purpose} code for ${to}: ${code} (expires in 10 min)`);
   return {
     deliveryMode: 'preview',

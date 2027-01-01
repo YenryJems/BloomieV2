@@ -16,7 +16,7 @@ export interface AuthResponse {
   requiresVerification?: boolean;
   purpose?: 'verify_email' | 'login_otp';
   email?: string;
-  deliveryMode?: 'resend' | 'preview';
+  deliveryMode?: 'gmail' | 'resend' | 'preview';
   devPreviewCode?: string;
 }
 
@@ -120,7 +120,7 @@ export const authApi = {
       email: string;
       purpose: 'verify_email' | 'login_otp';
       expiresInMinutes: number;
-      deliveryMode: 'resend' | 'preview';
+      deliveryMode: 'gmail' | 'resend' | 'preview';
       devPreviewCode?: string;
     }>('/api/auth/email/send-code', {
       method: 'POST',

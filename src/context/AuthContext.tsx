@@ -8,7 +8,7 @@ interface AuthContextType {
   login: (email: string, password: string, rememberMe: boolean) => Promise<AuthResponse>;
   register: (name: string, email: string, password: string, rememberMe: boolean) => Promise<AuthResponse>;
   sendEmailCode: (email: string, purpose: 'verify_email' | 'login_otp') => Promise<{
-    deliveryMode: 'resend' | 'preview';
+    deliveryMode: 'gmail' | 'resend' | 'preview';
     devPreviewCode?: string;
     expiresInMinutes: number;
   }>;

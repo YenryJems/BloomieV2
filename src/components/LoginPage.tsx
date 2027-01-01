@@ -27,7 +27,7 @@ type AuthMode = 'login' | 'register';
 interface PendingOtpState {
   email: string;
   purpose: 'verify_email';
-  deliveryMode: 'resend' | 'preview';
+  deliveryMode: 'gmail' | 'resend' | 'preview';
   devPreviewCode?: string;
 }
 
@@ -234,7 +234,7 @@ export const LoginPage: React.FC = () => {
                         {pendingOtp.devPreviewCode}
                       </p>
                       <p className="text-[10px] leading-snug" style={{ color: theme.fontMuted }}>
-                        Add <code className="font-mono">RESEND_API_KEY</code> in <code className="font-mono">.env.local</code> to send live emails to real inboxes.
+                        Add <code className="font-mono">GMAIL_USER</code> &amp; <code className="font-mono">GMAIL_APP_PASSWORD</code> in Vercel Environment Variables to send real verification emails.
                       </p>
                     </div>
                   )}
