@@ -39,7 +39,6 @@ import {
   Loader2,
   LayoutGrid,
 } from 'lucide-react';
-import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
 function AppContent() {
@@ -771,7 +770,6 @@ function AppContent() {
                   <Plus className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Add Source</span>
                 </button>
-                <PWAInstallButton variant="compact" />
                 <ThemePicker />
                 <UserMenu />
               </div>

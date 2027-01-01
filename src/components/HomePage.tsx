@@ -4,12 +4,12 @@ import {
   Search,
   ArrowRight,
   BookOpen,
-  Upload,
   Brain,
   Plus,
   X,
   FileText,
   GraduationCap,
+  Upload,
 } from 'lucide-react';
 import { Exam } from '../types';
 import { useFlowerTheme } from '../context/ThemeContext';
@@ -18,12 +18,11 @@ import { ThemePicker } from './ThemePicker';
 import { UserMenu } from './UserMenu';
 import { formatScientificText } from '../utils/textFormatter';
 import { GcashSupportCard } from './GcashSupportCard';
-import { SchoolworksView } from './SchoolworksView';
 import { StudyGuideGeneratorView } from './StudyGuideGeneratorView';
 import { SchoolworkItem, SavedStudyGuide } from '../services/api';
 import { PWAInstallButton } from './PWAInstallButton';
 
-export type HomeSection = 'exams' | 'schoolworks' | 'study_guide';
+export type HomeSection = 'exams' | 'study_guide';
 
 interface HomePageProps {
   exams: Exam[];
@@ -47,7 +46,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSelectExam,
   onCreateExam,
   schoolworks,
-  isLoadingSchoolworks,
   onRefreshSchoolworks,
   studyGuides,
   isLoadingGuides,
@@ -61,17 +59,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [newExamTitle, setNewExamTitle] = useState('');
   const [newExamCode, setNewExamCode] = useState('');
   const [newExamDesc, setNewExamDesc] = useState('');
-
-  // Bridge from Schoolworks -> AI Study Guide Generator
-  const [preselectedSwIds, setPreselectedSwIds] = useState<string[]>([]);
-  const [preselectedSubject, setPreselectedSubject] = useState<string>('');
-
-  const handleJumpToStudyGuide = (ids: string[], subjectHint?: string) => {
-    setPreselectedSwIds(ids);
-    setPreselectedSubject(subjectHint || '');
-    onChangeSection('study_guide');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   const handleCreateExamSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,7 +86,6 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const navItems: { id: HomeSection; label: string; icon: React.FC<any>; count?: number }[] = [
     { id: 'exams', label: 'Exams', icon: BookOpen, count: exams.length },
-    { id: 'schoolworks', label: 'Schoolworks', icon: Upload, count: schoolworks.length },
     { id: 'study_guide', label: 'AI Study Guide', icon: Brain, count: studyGuides.length },
   ];
 
@@ -108,7 +94,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       className="min-h-screen antialiased flex flex-col"
       style={{ backgroundColor: theme.bgPage, color: theme.fontPrimary }}
     >
-      {/* Clean Sticky Top Navigation Bar */}
+      {/* Clean Sticky Top Navigation Bar (no install button clutter here) */}
       <header
         className="h-14 sm:h-16 px-3.5 sm:px-8 flex items-center justify-between gap-2 sm:gap-3 border-b backdrop-blur-md sticky top-0 z-30"
         style={{ borderColor: theme.borderSubtle, backgroundColor: `${theme.bgCard}E6` }}
@@ -130,8 +116,11 @@ export const HomePage: React.FC<HomePageProps> = ({
             </span>
           </button>
 
-          {/* Desktop Section Tabs */}
-          <nav className="hidden md:flex items-center gap-1 p-1 rounded-2xl border" style={{ backgroundColor: theme.bgPage, borderColor: theme.borderSubtle }}>
+          {/* Desktop 2-Tab Switcher */}
+          <nav
+            className="hidden md:flex items-center gap-1 p-1 rounded-2xl border"
+            style={{ backgroundColor: theme.bgPage, borderColor: theme.borderSubtle }}
+          >
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = activeSection === item.id;
@@ -140,7 +129,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onChangeSection(item.id)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                  className="px-4 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
                   style={{
                     backgroundColor: active ? theme.bgCard : 'transparent',
                     color: active ? theme.primary : theme.fontMuted,
@@ -167,69 +156,53 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <PWAInstallButton variant="compact" />
           <ThemePicker />
           <UserMenu />
         </div>
       </header>
 
       {/* Main Container (generous bottom padding on phone for fixed bottom tab bar) */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-7 pb-24 md:pb-10 space-y-5 sm:space-y-7">
-        {/* Personalized Greeting & Quick Launch Strip (on Exams home) */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-7 pb-24 md:pb-10 space-y-5 sm:space-y-6">
+        {/* SECTION 1: EXAMS HOMEPAGE */}
         {activeSection === 'exams' && (
-          <section
-            className="rounded-3xl p-5 sm:p-7 border shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-5"
-            style={{ backgroundColor: theme.bgCard, borderColor: theme.borderSubtle }}
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: theme.primary }}>
-                <span>{theme.flower}</span>
-                <span>Welcome back, {firstName}</span>
-              </div>
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
-                Ready for a calm, focused study session?
-              </h1>
-              <p className="text-xs sm:text-sm max-w-xl" style={{ color: theme.fontMuted }}>
-                You have {exams.length} exam workspaces, {schoolworks.length} uploaded schoolwork{schoolworks.length === 1 ? '' : 's'}, and {studyGuides.length} AI study guide{studyGuides.length === 1 ? '' : 's'} synced to Neon.
-              </p>
-            </div>
+          <div className="space-y-5 sm:space-y-6 animate-in fade-in duration-200">
+            {/* Install App Banner — ONLY upfront on the homepage */}
+            <PWAInstallButton variant="banner" />
 
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => onChangeSection('schoolworks')}
-                className="px-3.5 py-3 sm:py-2.5 rounded-xl text-xs font-semibold border hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                style={{
-                  backgroundColor: theme.bgPage,
-                  borderColor: theme.borderSubtle,
-                  color: theme.fontPrimary,
-                }}
-              >
-                <Upload className="w-3.5 h-3.5 shrink-0" style={{ color: theme.primary }} />
-                <span>Upload Work</span>
-              </button>
+            {/* Personalized Greeting & Single Effortless CTA */}
+            <section
+              className="rounded-3xl p-5 sm:p-7 border shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4"
+              style={{ backgroundColor: theme.bgCard, borderColor: theme.borderSubtle }}
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: theme.primary }}>
+                  <span>{theme.flower}</span>
+                  <span>Welcome back, {firstName}</span>
+                </div>
+                <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+                  Upload schoolwork, get notes &amp; practice exams.
+                </h1>
+                <p className="text-xs sm:text-sm max-w-xl" style={{ color: theme.fontMuted }}>
+                  {exams.length} exam workspaces and {studyGuides.length} AI study guide{studyGuides.length === 1 ? '' : 's'} synced to your account.
+                </p>
+              </div>
 
               <button
                 type="button"
                 onClick={() => onChangeSection('study_guide')}
-                className="px-4 py-3 sm:py-2.5 rounded-xl text-xs font-semibold text-white shadow-xs hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full md:w-auto px-5 py-3.5 sm:py-3 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-xs hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0 min-h-[46px]"
                 style={{ backgroundColor: theme.primary }}
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span>AI Guide</span>
+                <Upload className="w-4 h-4 shrink-0" />
+                <span>Upload &amp; Generate Study Guide</span>
               </button>
-            </div>
-          </section>
-        )}
+            </section>
 
-        {/* SECTION 1: EXAMS */}
-        {activeSection === 'exams' && (
-          <div className="space-y-5 animate-in fade-in duration-200">
-            {/* Header & Search */}
+            {/* Exams Header & Search */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <GraduationCap className="w-5 h-5" style={{ color: theme.primary }} />
-                <h2 className="font-serif text-xl sm:text-2xl font-bold">Exam Workspaces</h2>
+                <h2 className="font-serif text-xl sm:text-2xl font-bold">Exams</h2>
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -237,7 +210,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <Search className="w-3.5 h-3.5 opacity-45 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Search exams or subjects..."
+                    placeholder="Search exams..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="border rounded-xl pl-8 pr-3 py-2 text-xs outline-none w-full sm:w-56 transition-all"
@@ -260,7 +233,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   }}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>New Exam</span>
+                  <span>New</span>
                 </button>
               </div>
             </div>
@@ -284,7 +257,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <div
                     key={exam.id}
                     onClick={() => onSelectExam(exam.id)}
-                    className="rounded-2xl p-5 sm:p-6 border hover:shadow-sm transition-all cursor-pointer flex flex-col justify-between gap-4 group"
+                    className="rounded-2xl p-5 sm:p-6 border hover:shadow-sm active:scale-[0.99] transition-all cursor-pointer flex flex-col justify-between gap-4 group"
                     style={{
                       backgroundColor: theme.bgCard,
                       borderColor: theme.borderSubtle,
@@ -345,34 +318,19 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
 
             {/* Collapsible Support Card */}
-            <div className="pt-4">
+            <div className="pt-2">
               <GcashSupportCard />
             </div>
           </div>
         )}
 
-        {/* SECTION 2: SCHOOLWORKS UPLOAD & VAULT */}
-        {activeSection === 'schoolworks' && (
-          <SchoolworksView
-            schoolworks={schoolworks}
-            isLoading={isLoadingSchoolworks}
-            onRefresh={onRefreshSchoolworks}
-            onGenerateStudyGuide={handleJumpToStudyGuide}
-          />
-        )}
-
-        {/* SECTION 3: AI STUDY GUIDE GENERATOR */}
+        {/* SECTION 2: UNIFIED UPLOAD + AI STUDY GUIDE */}
         {activeSection === 'study_guide' && (
           <StudyGuideGeneratorView
             schoolworks={schoolworks}
             studyGuides={studyGuides}
             isLoadingGuides={isLoadingGuides}
-            preselectedSchoolworkIds={preselectedSwIds}
-            preselectedSubject={preselectedSubject}
-            onClearPreselection={() => {
-              setPreselectedSwIds([]);
-              setPreselectedSubject('');
-            }}
+            onRefreshSchoolworks={onRefreshSchoolworks}
             onRefreshGuides={onRefreshGuides}
             onSaveAsExamReviewer={onSaveGuideAsReviewer}
           />
@@ -382,11 +340,11 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* New Exam Modal */}
       {isNewExamOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-in fade-in duration-150"
           onClick={() => setIsNewExamOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 border shadow-2xl space-y-4 pb-safe"
             style={{ backgroundColor: theme.bgCard, borderColor: theme.borderSubtle }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -414,7 +372,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   value={newExamTitle}
                   onChange={(e) => setNewExamTitle(e.target.value)}
                   placeholder="e.g. Organic Chemistry Midterm"
-                  className="w-full rounded-xl px-3.5 py-2 text-xs border outline-none"
+                  className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none"
                   style={{
                     backgroundColor: theme.bgPage,
                     borderColor: theme.borderSubtle,
@@ -433,7 +391,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   value={newExamCode}
                   onChange={(e) => setNewExamCode(e.target.value)}
                   placeholder="e.g. CHEM 201"
-                  className="w-full rounded-xl px-3.5 py-2 text-xs border outline-none"
+                  className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none"
                   style={{
                     backgroundColor: theme.bgPage,
                     borderColor: theme.borderSubtle,
@@ -452,7 +410,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   value={newExamDesc}
                   onChange={(e) => setNewExamDesc(e.target.value)}
                   placeholder="Topics covered in this exam..."
-                  className="w-full rounded-xl px-3.5 py-2 text-xs border outline-none resize-none"
+                  className="w-full rounded-xl px-3.5 py-2.5 text-sm border outline-none resize-none"
                   style={{
                     backgroundColor: theme.bgPage,
                     borderColor: theme.borderSubtle,
@@ -465,14 +423,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsNewExamOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold border cursor-pointer"
                   style={{ borderColor: theme.borderSubtle, color: theme.fontMuted }}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
                   style={{ backgroundColor: theme.primary }}
                 >
                   Create Workspace
@@ -482,7 +440,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
       )}
-      {/* Native-Style Fixed Bottom Navigation Bar on Mobile Phones */}
+
+      {/* Clean 2-Tab Fixed Bottom Navigation Bar on Mobile Phones */}
       <nav
         aria-label="Mobile Navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-lg pb-safe"
@@ -491,7 +450,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           borderColor: theme.borderSubtle,
         }}
       >
-        <div className="grid grid-cols-3 px-2 pt-1.5 pb-1 gap-1">
+        <div className="grid grid-cols-2 px-3 pt-1.5 pb-1 gap-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeSection === item.id;
