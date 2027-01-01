@@ -22,11 +22,11 @@ import { useAuth } from '../context/AuthContext';
 import { useFlowerTheme } from '../context/ThemeContext';
 import { ThemePicker } from './ThemePicker';
 
-type AuthMode = 'login' | 'email_code' | 'register';
+type AuthMode = 'login' | 'register';
 
 interface PendingOtpState {
   email: string;
-  purpose: 'verify_email' | 'login_otp';
+  purpose: 'verify_email';
   deliveryMode: 'resend' | 'preview';
   devPreviewCode?: string;
 }
@@ -72,14 +72,14 @@ export const LoginPage: React.FC = () => {
         if (res.requiresVerification) {
           setPendingOtp({
             email: res.email || cleanEmail,
-            purpose: res.purpose || 'verify_email',
+            purpose: 'verify_email',
             deliveryMode: res.deliveryMode || 'preview',
             devPreviewCode: res.devPreviewCode,
           });
           setOtpCode('');
           setResendCooldown(25);
         }
-      } else if (mode === 'register') {
+      } else {
         const res = await register(name.trim(), cleanEmail, password, rememberMe);
         if (res.requiresVerification) {
           setPendingOtp({
@@ -91,16 +91,6 @@ export const LoginPage: React.FC = () => {
           setOtpCode('');
           setResendCooldown(25);
         }
-      } else if (mode === 'email_code') {
-        const res = await sendEmailCode(cleanEmail, 'login_otp');
-        setPendingOtp({
-          email: cleanEmail,
-          purpose: 'login_otp',
-          deliveryMode: res.deliveryMode,
-          devPreviewCode: res.devPreviewCode,
-        });
-        setOtpCode('');
-        setResendCooldown(25);
       }
     } catch (err: any) {
       setError(err?.message || 'Authentication failed. Please try again.');
@@ -210,9 +200,7 @@ export const LoginPage: React.FC = () => {
                       <KeyRound className="w-5 h-5" />
                     </div>
                     <h1 className="font-serif text-2xl font-bold tracking-tight">
-                      {pendingOtp.purpose === 'verify_email'
-                        ? 'Verify your email'
-                        : 'Check your email'}
+                      Verify your email
                     </h1>
                     <p id="otp-format-hint" className="text-xs leading-relaxed" style={{ color: theme.fontMuted }}>
                       Enter the 6-digit authenticator code sent to{' '}
@@ -341,18 +329,17 @@ export const LoginPage: React.FC = () => {
               ) : (
                 /* PRIMARY SIGN IN / EMAIL CODE / CREATE ACCOUNT STEP */
                 <>
-                  {/* Mode Switcher Tabs */}
+                  {/* Mode Switcher Tabs: Sign In & Create Account */}
                   <div
-                    className="grid grid-cols-3 p-1 rounded-2xl border gap-1"
+                    className="grid grid-cols-2 p-1 rounded-2xl border gap-1"
                     style={{
                       backgroundColor: theme.bgPage,
                       borderColor: theme.borderSubtle,
                     }}
                   >
                     {[
-                      { id: 'login', label: 'Password' },
-                      { id: 'email_code', label: 'Email Code' },
-                      { id: 'register', label: 'Sign Up' },
+                      { id: 'login', label: 'Sign In' },
+                      { id: 'register', label: 'Create Account' },
                     ].map((tab) => (
                       <button
                         key={tab.id}
@@ -375,18 +362,12 @@ export const LoginPage: React.FC = () => {
 
                   <div className="space-y-1">
                     <h1 className="font-serif text-2xl font-bold tracking-tight">
-                      {mode === 'login'
-                        ? 'Welcome back'
-                        : mode === 'email_code'
-                          ? 'Email Authenticator'
-                          : 'Create your account'}
+                      {mode === 'login' ? 'Welcome back' : 'Create your account'}
                     </h1>
                     <p className="text-xs leading-relaxed" style={{ color: theme.fontMuted }}>
                       {mode === 'login'
                         ? 'Sign in to access your synced exams, schoolworks, and AI study guides.'
-                        : mode === 'email_code'
-                          ? 'Get a one-time 6-digit code sent to your email for passwordless sign-in.'
-                          : 'Sign up and verify your email to sync your Bloomie workspace to Neon.'}
+                        : 'Create your account and verify your email with a 6-digit authenticator code.'}
                     </p>
                   </div>
 
@@ -456,7 +437,7 @@ export const LoginPage: React.FC = () => {
                           type="email"
                           autoComplete="username"
                           spellCheck={false}
-                          enterKeyHint={mode === 'email_code' ? 'done' : 'next'}
+                          enterKeyHint="next"
                           required
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
@@ -471,50 +452,48 @@ export const LoginPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {mode !== 'email_code' && (
-                      <div className="space-y-1.5">
-                        <label
-                          htmlFor={mode === 'login' ? 'current-password' : 'new-password'}
-                          className="block text-xs font-semibold"
-                          style={{ color: theme.fontPrimary }}
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor={mode === 'login' ? 'current-password' : 'new-password'}
+                        className="block text-xs font-semibold"
+                        style={{ color: theme.fontPrimary }}
+                      >
+                        Password
+                      </label>
+                      <div className="relative">
+                        <Lock
+                          className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          style={{ color: theme.fontMuted }}
+                        />
+                        <input
+                          id={mode === 'login' ? 'current-password' : 'new-password'}
+                          name="password"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                          enterKeyHint="done"
+                          required
+                          minLength={6}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder={mode === 'login' ? 'Enter your password' : 'At least 6 characters'}
+                          className="w-full rounded-xl pl-10 pr-12 py-3 sm:py-2.5 text-base sm:text-sm border outline-none transition-all focus:ring-2 min-h-[46px]"
+                          style={{
+                            backgroundColor: theme.bgPage,
+                            borderColor: theme.borderSubtle,
+                            color: theme.fontPrimary,
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:opacity-80 cursor-pointer"
+                          style={{ color: theme.fontMuted }}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
                         >
-                          Password
-                        </label>
-                        <div className="relative">
-                          <Lock
-                            className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                            style={{ color: theme.fontMuted }}
-                          />
-                          <input
-                            id={mode === 'login' ? 'current-password' : 'new-password'}
-                            name="password"
-                            type={showPassword ? 'text' : 'password'}
-                            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                            enterKeyHint="done"
-                            required
-                            minLength={6}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder={mode === 'login' ? 'Enter your password' : 'At least 6 characters'}
-                            className="w-full rounded-xl pl-10 pr-12 py-3 sm:py-2.5 text-base sm:text-sm border outline-none transition-all focus:ring-2 min-h-[46px]"
-                            style={{
-                              backgroundColor: theme.bgPage,
-                              borderColor: theme.borderSubtle,
-                              color: theme.fontPrimary,
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword(!showPassword)}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:opacity-80 cursor-pointer"
-                            style={{ color: theme.fontMuted }}
-                            aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          >
-                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                          </button>
-                        </div>
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
                       </div>
-                    )}
+                    </div>
 
                     {/* Remember Me */}
                     <div className="flex items-center justify-between pt-0.5">
@@ -539,23 +518,11 @@ export const LoginPage: React.FC = () => {
                       {submitting ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>
-                            {mode === 'login'
-                              ? 'Signing in...'
-                              : mode === 'email_code'
-                                ? 'Sending code...'
-                                : 'Creating account...'}
-                          </span>
+                          <span>{mode === 'login' ? 'Signing in...' : 'Creating account...'}</span>
                         </>
                       ) : (
                         <>
-                          <span>
-                            {mode === 'login'
-                              ? 'Sign In'
-                              : mode === 'email_code'
-                                ? 'Send 6-Digit Email Code'
-                                : 'Create Account & Verify Email'}
-                          </span>
+                          <span>{mode === 'login' ? 'Sign In' : 'Create Account'}</span>
                           <ArrowRight className="w-4 h-4" />
                         </>
                       )}
