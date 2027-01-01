@@ -5,8 +5,19 @@ export interface AuthUser {
   email: string;
   name: string;
   avatarColor: string;
+  emailVerified: boolean;
   createdAt: string;
   lastLoginAt: string;
+}
+
+export interface AuthResponse {
+  authenticated: boolean;
+  user?: AuthUser | null;
+  requiresVerification?: boolean;
+  purpose?: 'verify_email' | 'login_otp';
+  email?: string;
+  deliveryMode?: 'resend' | 'preview';
+  devPreviewCode?: string;
 }
 
 export interface SchoolworkItem {
@@ -94,12 +105,34 @@ async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {
 export const authApi = {
   me: () => apiFetch<{ authenticated: boolean; user: AuthUser | null }>('/api/auth/me'),
   login: (payload: { email: string; password: string; rememberMe: boolean }) =>
-    apiFetch<{ authenticated: boolean; user: AuthUser }>('/api/auth/login', {
+    apiFetch<AuthResponse>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
   register: (payload: { name: string; email: string; password: string; rememberMe: boolean }) =>
-    apiFetch<{ authenticated: boolean; user: AuthUser }>('/api/auth/register', {
+    apiFetch<AuthResponse>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  sendEmailCode: (payload: { email: string; purpose: 'verify_email' | 'login_otp' }) =>
+    apiFetch<{
+      sent: boolean;
+      email: string;
+      purpose: 'verify_email' | 'login_otp';
+      expiresInMinutes: number;
+      deliveryMode: 'resend' | 'preview';
+      devPreviewCode?: string;
+    }>('/api/auth/email/send-code', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  verifyEmailCode: (payload: {
+    email: string;
+    code: string;
+    purpose: 'verify_email' | 'login_otp';
+    rememberMe: boolean;
+  }) =>
+    apiFetch<{ authenticated: boolean; user: AuthUser }>('/api/auth/email/verify-code', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LogOut, Database, User as UserIcon, ChevronDown } from 'lucide-react';
+import { LogOut, Database, User as UserIcon, ChevronDown, BadgeCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useFlowerTheme } from '../context/ThemeContext';
 
@@ -76,9 +76,17 @@ export const UserMenu: React.FC = () => {
             <p className="text-[11px] truncate" style={{ color: theme.fontMuted }}>
               {user.email}
             </p>
-            <div className="flex items-center gap-1.5 pt-1 text-[10px] font-semibold text-emerald-600">
-              <Database className="w-3 h-3" />
-              <span>Synced with Neon Postgres</span>
+            <div className="flex flex-wrap items-center gap-2 pt-1.5">
+              {user.emailVerified && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600">
+                  <BadgeCheck className="w-3 h-3" />
+                  <span>Verified Email</span>
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600">
+                <Database className="w-3 h-3" />
+                <span>Neon Sync</span>
+              </span>
             </div>
           </div>
 

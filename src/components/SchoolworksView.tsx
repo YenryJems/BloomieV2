@@ -474,7 +474,7 @@ export const SchoolworksView: React.FC<SchoolworksViewProps> = ({
             <button
               type="submit"
               disabled={isUploading}
-              className="px-5 py-2.5 rounded-xl text-xs font-semibold text-white shadow-xs hover:opacity-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto px-5 py-3 sm:py-2.5 rounded-xl text-xs font-semibold text-white shadow-xs hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 min-h-[44px]"
               style={{ backgroundColor: theme.primary }}
             >
               {isUploading ? (
@@ -495,7 +495,7 @@ export const SchoolworksView: React.FC<SchoolworksViewProps> = ({
 
       {/* Library Filter Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
           {['All', ...CATEGORIES].map((cat) => {
             const active = filterCategory === cat;
             return (
@@ -682,14 +682,14 @@ export const SchoolworksView: React.FC<SchoolworksViewProps> = ({
         </div>
       )}
 
-      {/* Preview Modal */}
+      {/* Preview Modal (Bottom Sheet on Phone, Centered Modal on Desktop) */}
       {previewItem && (
         <div
-          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4 animate-in fade-in duration-150"
           onClick={() => setPreviewItem(null)}
         >
           <div
-            className="w-full max-w-2xl max-h-[82vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-2xl max-h-[88vh] sm:max-h-[82vh] rounded-t-3xl sm:rounded-3xl border shadow-2xl flex flex-col overflow-hidden pb-safe"
             style={{ backgroundColor: theme.bgCard, borderColor: theme.borderSubtle }}
             onClick={(e) => e.stopPropagation()}
           >

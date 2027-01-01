@@ -110,7 +110,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     >
       {/* Clean Sticky Top Navigation Bar */}
       <header
-        className="h-16 px-4 sm:px-8 flex items-center justify-between gap-3 border-b backdrop-blur-md sticky top-0 z-30"
+        className="h-14 sm:h-16 px-3.5 sm:px-8 flex items-center justify-between gap-2 sm:gap-3 border-b backdrop-blur-md sticky top-0 z-30"
         style={{ borderColor: theme.borderSubtle, backgroundColor: `${theme.bgCard}E6` }}
       >
         <div className="flex items-center gap-6 min-w-0">
@@ -173,35 +173,8 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </header>
 
-      {/* Mobile Section Navigation */}
-      <div
-        className="md:hidden px-3.5 py-2 border-b flex items-center gap-1.5 overflow-x-auto"
-        style={{ backgroundColor: theme.bgCard, borderColor: theme.borderSubtle }}
-      >
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeSection === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onChangeSection(item.id)}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer border"
-              style={{
-                backgroundColor: active ? theme.primaryLight : theme.bgPage,
-                borderColor: active ? theme.primaryBorder : theme.borderSubtle,
-                color: active ? theme.primary : theme.fontMuted,
-              }}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Main Container */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-7 space-y-7">
+      {/* Main Container (generous bottom padding on phone for fixed bottom tab bar) */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-7 pb-24 md:pb-10 space-y-5 sm:space-y-7">
         {/* Personalized Greeting & Quick Launch Strip (on Exams home) */}
         {activeSection === 'exams' && (
           <section
@@ -221,29 +194,29 @@ export const HomePage: React.FC<HomePageProps> = ({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto shrink-0">
               <button
                 type="button"
                 onClick={() => onChangeSection('schoolworks')}
-                className="px-3.5 py-2.5 rounded-xl text-xs font-semibold border hover:opacity-90 transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-3 sm:py-2.5 rounded-xl text-xs font-semibold border hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 style={{
                   backgroundColor: theme.bgPage,
                   borderColor: theme.borderSubtle,
                   color: theme.fontPrimary,
                 }}
               >
-                <Upload className="w-3.5 h-3.5" style={{ color: theme.primary }} />
-                <span>Upload Schoolwork</span>
+                <Upload className="w-3.5 h-3.5 shrink-0" style={{ color: theme.primary }} />
+                <span>Upload Work</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onChangeSection('study_guide')}
-                className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white shadow-xs hover:opacity-95 transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-3 sm:py-2.5 rounded-xl text-xs font-semibold text-white shadow-xs hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 style={{ backgroundColor: theme.primary }}
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>AI Study Guide</span>
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>AI Guide</span>
               </button>
             </div>
           </section>
@@ -509,6 +482,53 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
       )}
+      {/* Native-Style Fixed Bottom Navigation Bar on Mobile Phones */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-lg pb-safe"
+        style={{
+          backgroundColor: `${theme.bgCard}F2`,
+          borderColor: theme.borderSubtle,
+        }}
+      >
+        <div className="grid grid-cols-3 px-2 pt-1.5 pb-1 gap-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  onChangeSection(item.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="relative flex flex-col items-center justify-center gap-1 py-2 rounded-2xl transition-all active:scale-95 cursor-pointer"
+                style={{
+                  backgroundColor: active ? theme.primaryLight : 'transparent',
+                  color: active ? theme.primary : theme.fontMuted,
+                }}
+              >
+                <div className="relative">
+                  <Icon className="w-5 h-5" />
+                  {typeof item.count === 'number' && item.count > 0 && (
+                    <span
+                      className="absolute -top-1.5 -right-3 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center"
+                      style={{
+                        backgroundColor: active ? theme.primary : theme.borderSubtle,
+                        color: active ? '#FFFFFF' : theme.fontPrimary,
+                      }}
+                    >
+                      {item.count > 99 ? '99+' : item.count}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[11px] font-semibold leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 };

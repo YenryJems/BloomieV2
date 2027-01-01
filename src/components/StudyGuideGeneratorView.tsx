@@ -693,7 +693,7 @@ export const StudyGuideGeneratorView: React.FC<StudyGuideGeneratorViewProps> = (
                           type="button"
                           disabled={isAnswered}
                           onClick={() => setQuizAnswers((prev) => ({ ...prev, [qIdx]: opt }))}
-                          className="text-left px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer disabled:cursor-default"
+                          className="text-left px-4 py-3 sm:py-2.5 rounded-xl border text-xs sm:text-xs font-medium transition-all active:scale-[0.99] cursor-pointer disabled:cursor-default min-h-[46px]"
                           style={{
                             backgroundColor: bgColor,
                             borderColor,
@@ -944,7 +944,7 @@ export const StudyGuideGeneratorView: React.FC<StudyGuideGeneratorViewProps> = (
           <button
             type="submit"
             disabled={isGenerating}
-            className="px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-xs hover:opacity-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-65"
+            className="w-full sm:w-auto px-6 py-3.5 sm:py-3 rounded-xl text-sm font-semibold text-white shadow-xs hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-65 min-h-[48px]"
             style={{ backgroundColor: theme.primary }}
           >
             {isGenerating ? (

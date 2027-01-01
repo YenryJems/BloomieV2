@@ -1,12 +1,23 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { authApi, AuthUser } from '../services/api';
+import { authApi, AuthUser, AuthResponse } from '../services/api';
 
 interface AuthContextType {
   user: AuthUser | null;
   isLoading: boolean;
   rememberedEmail: string;
-  login: (email: string, password: string, rememberMe: boolean) => Promise<void>;
-  register: (name: string, email: string, password: string, rememberMe: boolean) => Promise<void>;
+  login: (email: string, password: string, rememberMe: boolean) => Promise<AuthResponse>;
+  register: (name: string, email: string, password: string, rememberMe: boolean) => Promise<AuthResponse>;
+  sendEmailCode: (email: string, purpose: 'verify_email' | 'login_otp') => Promise<{
+    deliveryMode: 'resend' | 'preview';
+    devPreviewCode?: string;
+    expiresInMinutes: number;
+  }>;
+  verifyEmailCode: (
+    email: string,
+    code: string,
+    purpose: 'verify_email' | 'login_otp',
+    rememberMe: boolean
+  ) => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (name: string, avatarColor?: string) => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -16,8 +27,10 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
   rememberedEmail: '',
-  login: async () => {},
-  register: async () => {},
+  login: async () => ({ authenticated: false }),
+  register: async () => ({ authenticated: false }),
+  sendEmailCode: async () => ({ deliveryMode: 'preview', expiresInMinutes: 10 }),
+  verifyEmailCode: async () => {},
   logout: async () => {},
   updateProfile: async () => {},
   refreshUser: async () => {},
@@ -36,15 +49,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
+  const persistRememberedEmail = (email: string, rememberMe: boolean) => {
+    try {
+      if (rememberMe) {
+        localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+        setRememberedEmail(email);
+      } else {
+        localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+        setRememberedEmail('');
+      }
+    } catch {}
+  };
+
   const refreshUser = useCallback(async () => {
     try {
       const res = await authApi.me();
       if (res.authenticated && res.user) {
         setUser(res.user);
-        try {
-          localStorage.setItem(REMEMBERED_EMAIL_KEY, res.user.email);
-          setRememberedEmail(res.user.email);
-        } catch {}
+        persistRememberedEmail(res.user.email, true);
       } else {
         setUser(null);
       }
@@ -59,29 +81,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshUser();
   }, [refreshUser]);
 
-  const login = async (email: string, password: string, rememberMe: boolean) => {
+  const login = async (email: string, password: string, rememberMe: boolean): Promise<AuthResponse> => {
     const res = await authApi.login({ email, password, rememberMe });
-    setUser(res.user);
-    try {
-      if (rememberMe) {
-        localStorage.setItem(REMEMBERED_EMAIL_KEY, res.user.email);
-        setRememberedEmail(res.user.email);
-      } else {
-        localStorage.removeItem(REMEMBERED_EMAIL_KEY);
-        setRememberedEmail('');
-      }
-    } catch {}
+    if (res.authenticated && res.user) {
+      setUser(res.user);
+      persistRememberedEmail(res.user.email, rememberMe);
+    }
+    return res;
   };
 
-  const register = async (name: string, email: string, password: string, rememberMe: boolean) => {
+  const register = async (
+    name: string,
+    email: string,
+    password: string,
+    rememberMe: boolean
+  ): Promise<AuthResponse> => {
     const res = await authApi.register({ name, email, password, rememberMe });
+    if (res.authenticated && res.user) {
+      setUser(res.user);
+      persistRememberedEmail(res.user.email, rememberMe);
+    }
+    return res;
+  };
+
+  const sendEmailCode = async (email: string, purpose: 'verify_email' | 'login_otp') => {
+    const res = await authApi.sendEmailCode({ email, purpose });
+    return {
+      deliveryMode: res.deliveryMode,
+      devPreviewCode: res.devPreviewCode,
+      expiresInMinutes: res.expiresInMinutes,
+    };
+  };
+
+  const verifyEmailCode = async (
+    email: string,
+    code: string,
+    purpose: 'verify_email' | 'login_otp',
+    rememberMe: boolean
+  ) => {
+    const res = await authApi.verifyEmailCode({ email, code, purpose, rememberMe });
     setUser(res.user);
-    try {
-      if (rememberMe) {
-        localStorage.setItem(REMEMBERED_EMAIL_KEY, res.user.email);
-        setRememberedEmail(res.user.email);
-      }
-    } catch {}
+    persistRememberedEmail(res.user.email, rememberMe);
   };
 
   const logout = async () => {
@@ -102,6 +142,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         rememberedEmail,
         login,
         register,
+        sendEmailCode,
+        verifyEmailCode,
         logout,
         updateProfile,
         refreshUser,
