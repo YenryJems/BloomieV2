@@ -1,31 +1,50 @@
 import { Pool, PoolClient } from 'pg';
 
-const pooledUrl = process.env.DATABASE_URL;
-const directUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+let _pool: Pool | null = null;
 
-if (!pooledUrl) {
-  console.warn('[DB] DATABASE_URL is not set. Database operations will fail until configured.');
+function getPooledUrl(): string | undefined {
+  return (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.NEON_DATABASE_URL
+  );
 }
 
-export const pool = new Pool({
-  connectionString: pooledUrl,
-  max: 10,
-  idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 15_000,
-  ssl: pooledUrl && !pooledUrl.includes('localhost') ? { rejectUnauthorized: false } : undefined,
-});
+function getDirectUrl(): string | undefined {
+  return (
+    process.env.DATABASE_URL_UNPOOLED ||
+    process.env.POSTGRES_URL_NON_POOLING ||
+    getPooledUrl()
+  );
+}
 
-pool.on('error', (err) => {
-  console.error('[DB] Unexpected idle client error:', err.message);
-});
+export function getPool(): Pool {
+  if (!_pool) {
+    const pooledUrl = getPooledUrl();
+    if (!pooledUrl) {
+      throw new Error('DATABASE_URL is not configured in environment variables.');
+    }
+    _pool = new Pool({
+      connectionString: pooledUrl,
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 15_000,
+      ssl: !pooledUrl.includes('localhost') ? { rejectUnauthorized: false } : undefined,
+    });
+    _pool.on('error', (err) => {
+      console.error('[DB] Unexpected idle client error:', err.message);
+    });
+  }
+  return _pool;
+}
 
 export async function query<T = any>(text: string, params?: any[]): Promise<{ rows: T[]; rowCount: number | null }> {
-  const result = await pool.query(text, params);
+  const result = await getPool().query(text, params);
   return { rows: result.rows as T[], rowCount: result.rowCount };
 }
 
 export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
+  const client = await getPool().connect();
   try {
     await client.query('BEGIN');
     const result = await fn(client);
@@ -44,6 +63,7 @@ export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>)
  * per Neon best practices for DDL/migrations.
  */
 export async function initDatabaseSchema(): Promise<void> {
+  const directUrl = getDirectUrl();
   if (!directUrl) {
     throw new Error('DATABASE_URL or DATABASE_URL_UNPOOLED must be configured.');
   }
@@ -138,7 +158,6 @@ export async function initDatabaseSchema(): Promise<void> {
       );
     `);
 
-    // Clean up expired sessions opportunistically
     await migrationPool.query(`DELETE FROM sessions WHERE expires_at < NOW();`);
     console.log('[DB] Lakebase Postgres schema initialized successfully.');
   } finally {
@@ -149,7 +168,7 @@ export async function initDatabaseSchema(): Promise<void> {
 export async function checkDatabaseHealth(): Promise<{ connected: boolean; latencyMs: number; error?: string }> {
   const start = Date.now();
   try {
-    await pool.query('SELECT 1');
+    await getPool().query('SELECT 1');
     return { connected: true, latencyMs: Date.now() - start };
   } catch (err: any) {
     return { connected: false, latencyMs: Date.now() - start, error: err?.message || 'Unknown DB error' };
